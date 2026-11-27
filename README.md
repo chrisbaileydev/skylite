@@ -34,9 +34,10 @@ For the Pastigio build:
 
 - The frame and wall power
 - A short USB-A to USB-C data cable, plugged straight into the computer without a hub. A charge-only
-  cable won't work.
-- A Windows PC with the Claude desktop app (we use the Code tab) and a Claude plan that includes
-  Claude Code
+  cable won't work, and a USB-C to USB-C cable failed on a sister model.
+- A Mac with the Claude desktop app (Code tab), [Homebrew](https://brew.sh), and a Claude plan that
+  includes Claude Code. This fork's runbook is written for macOS. If your Mac only has USB-C ports,
+  add a one-piece USB-C to USB-A adapter (not a hub)
 - A Cloudflare account and your Apple Account (with two-factor on, for an app-specific password). We
   use Cloudflare's free Workers, D1 and Zero Trust tiers, but setup may still ask for payment details.
 - A password manager and your phone
@@ -59,7 +60,7 @@ For the Pastigio build:
 
 ## Build it in four sessions
 
-Make an empty folder, open it in the Code tab and follow the
+Make an empty folder (`~/home-frame`), open it in the Code tab and follow the
 [install runbook](docs/pastigio-frame156-install.md). Copy one prompt per session, in order, and start
 a new session each time.
 

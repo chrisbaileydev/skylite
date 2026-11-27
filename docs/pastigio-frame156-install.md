@@ -8,8 +8,8 @@ Frame steps come from [pastigio-frame156.md](pastigio-frame156.md) (one record p
 
 ## Have ready
 
-- Frame, wall power, **short USB-A → USB-C data cable** straight into PC (no hub). C-to-C failed on a sister model. A power-only cable shows nothing on the PC, not even `unauthorized`: test the cable with a phone
-- Windows PC with Claude desktop app, Code tab
+- Frame, wall power, **short USB-A → USB-C data cable** straight into the Mac. C-to-C failed on a sister model, so keep the A end. A Mac with only USB-C ports needs a plain **USB-C (male) → USB-A (female) adapter**, one piece, no hub or dock. A power-only cable shows nothing on the Mac, not even `unauthorized`: test the cable with an Android phone, or check it carries data
+- Mac (Apple silicon or Intel, macOS 14 or newer) with the Claude desktop app, Code tab, and [Homebrew](https://brew.sh). When the frame is first plugged in, macOS may ask **Allow accessory to connect?**: click Allow
 - Password manager. Phone
 - Guest / IoT Wi-Fi for frame (not main network)
 - Answers to think about now: wall orientation (landscape = easy; portrait renders in a browser but is untested on this panel), who is on the panel, which iCloud calendars, store names, city, night hours
@@ -33,12 +33,12 @@ Claude can't create accounts, type passwords, or pass CAPTCHAs.
 
 ## Prompts
 
-Make empty folder `C:\home-frame`, open it in Code tab. One session per block, in order. New session each time. Between sessions you need nothing else: no "prompt for next session?".
+Make empty folder `~/home-frame` (in Terminal: `mkdir ~/home-frame`), open it in Code tab. One session per block, in order. New session each time. Between sessions you need nothing else: no "prompt for next session?".
 
-**Session 1: PC prep, requirements (no frame, no accounts)**
+**Session 1: Mac prep, requirements (no frame, no accounts)**
 
 ```text
-Clone https://github.com/p-and-c-podcast/skylite into this folder, then read docs/pastigio-frame156-install.md and follow "Rules for Claude". This is Session 1.
+Clone <YOUR FORK URL> into this folder and check out the apple-icloud-groceries branch, then read docs/pastigio-frame156-install.md and follow "Rules for Claude". This is Session 1.
 Do: install what's missing, build homehq.apk, create the private folder, ask me everything in "Grill list" (one question at a time, requirements only, recommend an answer each time, push back on vague answers, keep going until nothing is open), record answers, then write private settings and run the tests in "Built for this install". Commit at the end. Write the handoff.
 ```
 
@@ -46,7 +46,7 @@ Do: install what's missing, build homehq.apk, create the private folder, ask me 
 
 ```text
 Read skylite/docs/pastigio-frame156-install.md "Rules for Claude", then skylite/frames/pastigio-frame156/handoff.md. This is Session 2.
-Take me through Cloudflare (Worker, D1 database, Access) and an iCloud app-specific password. Open each site in the browser and read the real page before telling me where to click; I do sign-ins and account creation, you do the rest. Secrets go in dashboard/.dev.vars, which I fill in myself; never ask me to paste one in chat. Deploy, then prove the live site works on real data in a PC browser. Commit at the end. Write the handoff.
+Take me through Cloudflare (Worker, D1 database, Access) and an iCloud app-specific password. Open each site in the browser and read the real page before telling me where to click; I do sign-ins and account creation, you do the rest. Secrets go in dashboard/.dev.vars, which I fill in myself; never ask me to paste one in chat. Deploy, then prove the live site works on real data in a browser on the Mac, and on a phone at /list. Commit at the end. Write the handoff.
 ```
 
 **Session 3: the frame (plug in first: USB + wall power)**
@@ -85,7 +85,7 @@ Read skylite/frames/pastigio-frame156/handoff.md. I want: <what it should do, in
 
 - Phone tick → panel: up to 30 s. Panel tick → phone: up to 15 s (instant when the page comes to the front). Calendar change: up to 2 min
 - Panel black 8:30 PM–6 AM by default. Tap wakes it
-- After a reboot, PC may not see frame until USB replugged. Panel itself is fine
+- After a reboot, the Mac may not see the frame until USB is replugged (and may ask to allow the accessory again). Panel itself is fine
 - Frameo looks involved at first: it's the stock app, needed only to switch ADB on, then disabled
 - Not every frame matches: at least one reports model `M15R4`, has older firmware and ships WebView 61. You can't tell before Session 3. It adds one decision for you, and maybe a backup: see [WebView under 106](#webview-under-106)
 
@@ -97,14 +97,14 @@ Read skylite/frames/pastigio-frame156/handoff.md. I want: <what it should do, in
 - Owner answers requirement questions only. Technical calls are yours; state them, don't ask. One question at a time
 - First line of any reply needing the owner: what they must do, and where. Never leave them waiting on an invisible prompt
 - Long job: give time estimate up front
-- Commands for owner: name the shell. PowerShell blocks `npx`/`npm`, use `npm.cmd`/`npx.cmd`; `.ps1` via `powershell -ExecutionPolicy Bypass -File`. Run things yourself first; hand over only what truly needs them (`wrangler login`, filling `.dev.vars`)
+- Owner's computer is a Mac. Commands for owner run in Terminal (zsh); say so. Tools come from Homebrew: `node`, `android-platform-tools` (adb), `openjdk@17`, `android-commandlinetools` (then `sdkmanager` for build-tools 34 + platform 34, per `kiosk/build.sh`). Build the kiosk with `kiosk/build.sh`, never `build.ps1`. Run things yourself first; hand over only what truly needs them (`wrangler login`, filling `.dev.vars`, anything asking for the Mac's admin password)
 
 **Web consoles**
 - Never give click paths from memory. Cloudflare and Apple menus move; stale steps cost hours. Open built-in browser, read the live page. If Apple refuses sign-in there, ask to use Safari or Chrome. Don't type credentials
 
 **Records**
 - Private folder next to `skylite`, any name, own git repo, never in public fork. Holds `frames/` and `dashboard/`. Start `dashboard/settings.json` from `dashboard/worker/settings.example.json`. Layout: [frame-records.md](frame-records.md)
-- Link it in from `skylite` with `cmd`, no admin needed, both git-ignored: `mklink /J frames <full path of private folder>\frames`, then `mklink /J dashboard\private <full path of private folder>\dashboard`. Sessions reach it through these links, so its name is never needed
+- Link it in from `skylite` with symlinks, both git-ignored: `ln -s <full path of private folder>/frames frames`, then `ln -s <full path of private folder>/dashboard dashboard/private`. Sessions reach it through these links, so its name is never needed
 - Frame folder `frames/pastigio-frame156/`: `checklist.md`, `handoff.md`, `changes.jsonl`, `SETUP.md`
 - Handoff: plain file, no skill needed. End of every session, overwrite `frames/pastigio-frame156/handoff.md`. Never OS temp, never repo root. Written for a new session with no memory: where things stand, what is proven and how, what is not done, exact next step, owner decisions made, problems hit and the fix, file and URL names (never secrets)
 - Commit at end of each session without asking. Push the private folder only if it has a private remote. Never push to `p-and-c-podcast/skylite` or upstream
@@ -133,7 +133,7 @@ Ask early, not mid-build: routines and sharing are costly to redo once built.
 
 ## Built for this install
 
-All in repo, tests pass on PC. Never run against a real iCloud account, real Access, or a real frame: proofs below are part of the install. `npm test` and `python kiosk/test-access.py` from `dashboard/`.
+All in repo, tests pass on the Mac. Never run against a real iCloud account, real Access, or a real frame: proofs below are part of the install. `npm test` and `python3 kiosk/test-access.py` from `dashboard/`.
 
 **B1 iCloud calendar.** `worker/icloud.js`: CalDAV to `caldav.icloud.com` with `ICLOUD_USER` + `ICLOUD_APP_PASSWORD` (Basic auth, iCloud hosts only). Finds calendars itself, expands repeating events, skips Reminders lists. Proof (Session 2): `npm run worker:live`, `/api/calendar` shows this week's real events at the right times, including a repeating one.
 
@@ -151,7 +151,7 @@ Layout checked in browser on mock at 1920×1080 and 1080×1920: fills screen, no
 
 ## Cloud gotchas (Session 2)
 
-**Order:** Cloudflare (incl. D1) → iCloud password → deploy → PC and phone proof → paste in the owner's grocery list. Frame then gets final URL once; skip bundled first-look.
+**Order:** Cloudflare (incl. D1) → iCloud password → deploy → Mac and phone proof → paste in the owner's grocery list. Frame then gets final URL once; skip bundled first-look.
 
 Cloudflare
 - Skip dashboard "Create" screen. Wrangler creates Worker on deploy. Pick workers.dev subdomain
@@ -183,16 +183,16 @@ Phones
 - If the home-screen app loops on sign-in (iOS keeps its own cookies for home-screen apps): delete it, use a Safari bookmark instead. Report which happened
 - Owner's old list: ⋯ → Paste a list. A line that is just a store's name puts what follows in that store
 
-Verify on real data: Today, Calendar views, Shopping on panel page and `/list` on a phone, no console errors, `mock: false`.
+Verify on real data in Safari on the Mac: Today, Calendar views, Shopping on panel page and `/list` on a phone, no console errors, `mock: false`.
 
 ## Frame plan (Session 3)
 
-Sources: [pastigio-frame156.md](pastigio-frame156.md), [kiosk README](../dashboard/kiosk/README.md). Git Bash mangles `/data/...` in adb args: `MSYS_NO_PATHCONV=1`.
+Sources: [pastigio-frame156.md](pastigio-frame156.md), [kiosk README](../dashboard/kiosk/README.md). The unit records were made on Windows; adb behaves the same on a Mac, but no frame has been set up from a Mac yet, so note anything that differs in `SETUP.md`.
 
 Frame stays offline for this whole session. It may already be online when first read, even if nobody joined it this session: check Wi-Fi in step 3. On the guest network = leave it connected, and step 3 covers the updater. Not guest, or can't tell = `svc wifi disable` at once, tell owner, and note in the handoff that Session 4 must forget that network when joining guest.
 
 1. **Owner on panel:** Frameo Settings → off "transfer from computer" → About → Beta Program → ADB Access on, accept warning. Turn off any sleep schedule. If first-run insists on Wi-Fi, use guest Wi-Fi; Claude then disables `com.muxintu.app.mxota` as soon as step 3 has read model and WebView. Don't tap power off
-2. `unauthorized`? In order: accept on-screen warning; ADB Access off/on with USB in; `adb kill-server`, `adb start-server`; other USB port. Use current platform-tools. Stop any other adb (SuperDisplay etc). Nothing listed at all, not even `unauthorized`: cable or port, not the frame; swap cable and test it with a phone. Match on product `FRAME156` or `M15R4`; vendor ID varies
+2. Nothing listed? First check macOS didn't hold it back: unplug, replug, click **Allow** on any accessory prompt (System Settings → Privacy & Security → Allow accessories to connect). `unauthorized`? In order: accept on-screen warning; ADB Access off/on with USB in; `adb kill-server`, `adb start-server`; other USB port. Use current platform-tools. Stop any other adb (SuperDisplay etc). Nothing listed at all, not even `unauthorized`: cable or port, not the frame; swap cable and test it with a phone. Match on product `FRAME156` or `M15R4`; vendor ID varies
 3. Read only, into `SETUP.md`: model, firmware, Android, display, density, WebView, `su -c id`, packages, listening ports, timezone, Launcher3 state, Wi-Fi state. Check model and WebView before any write. If model is `FRAME156` (or `M15R4` once owner has OK'd it, see stop conditions) and the frame is online, the first write is `pm disable-user --user 0 com.muxintu.app.mxota`
 4. `svc power stayon true` (frame idles off otherwise)
 5. Install `homehq.apk`. Keep the debug keystore: `install -r` needs same key
@@ -226,7 +226,7 @@ Claude's notes, not owner options:
 
 1. **Owner:** two-finger hold → Wi-Fi settings → join guest Wi-Fi
 2. Check clock, timezone. Wrong time on panel: check dashboard demo mode before blaming frame. Dashboard loads, no typing. TLS error on workers.dev = old CA store: see [building-for-the-frame.md](building-for-the-frame.md)
-3. **Network ADB check,** on frame over USB and from PC: ports 5555 and 9815. Another frame shipped unauthenticated root on 9815, seen only after Wi-Fi. Open = close it without `/system` (`setprop`, restart adbd), recheck after reboot. Won't stick = stop condition; router isolation becomes mandatory
+3. **Network ADB check,** on frame over USB and from the Mac: ports 5555 and 9815. Another frame shipped unauthenticated root on 9815, seen only after Wi-Fi. Open = close it without `/system` (`setprop`, restart adbd), recheck after reboot. Won't stick = stop condition; router isolation becomes mandatory
 4. **Owner:** router rules. Frame needs out: DNS, HTTPS, NTP only
 5. Prove with owner, both directions: grocery add on phone shows on panel, tick on panel shows on phone, Put back, an edit that moves an item to another store
 6. Prove a redeploy reloads panel unaided once idle (about 1 min)
