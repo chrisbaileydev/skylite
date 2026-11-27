@@ -105,13 +105,26 @@
     return '<div class="label">Chores · Today</div><div class="h-rings">' + (rings || '<div class="h-free serif"><i>Nothing due</i></div>') + '</div>';
   }
 
+  // With chores off the card is tall: a count per store, and more of the latest items.
   function shopping() {
     var sh = App.data.shopping;
     var open = sh ? sh.items : [];
-    var recent = open.slice(-3).reverse();
-    return '<div class="label">Shopping</div>' +
+    var big = App.data.config && App.data.config.chores === false;
+    var recent = open.slice(big ? (App.orient === 'portrait' ? -3 : -16) : -3).reverse();
+    var per = {}, order = [];
+    open.forEach(function (g) { if (!per[g.store]) { per[g.store] = 0; order.push(g.store); } per[g.store]++; });
+    var stores = (App.data.config && App.data.config.stores) || [];
+    function chip(name) {
+      var s = stores.filter(function (x) { return x.name === name; })[0];
+      var style = s && s.color ? ' style="background:' + s.color + ';color:' + (s.ink || '#FFFFFF') + '"' : '';
+      return '<span' + style + '>' + App.esc(name) + ' <b class="num">' + per[name] + '</b></span>';
+    }
+    return '<div class="label">Groceries</div>' +
       '<div class="h-stat"><span class="num">' + (sh ? open.length : '–') + '</span><small>to get</small></div>' +
-      '<ul class="h-recent">' + recent.map(function (g) { return '<li><i></i>' + App.esc(g.name) + '</li>'; }).join('') + '</ul>';
+      (big && order.length ? '<div class="h-stores">' + order.map(chip).join('') + '</div>' : '') +
+      '<ul class="h-recent">' + recent.map(function (g) {
+        return '<li><i></i>' + App.esc(g.name) + (big && g.store !== 'Other' ? '<small>' + App.esc(g.store) + '</small>' : '') + '</li>';
+      }).join('') + '</ul>';
   }
 
   function paintCols() {

@@ -347,6 +347,15 @@
   }
   App.on('net', paintNet);
 
+  // ------------------------------------------------------------ chores on or off
+  // With no chore list behind the Worker, the Chores tab and the Today card go away.
+  App.on('config', function (c) {
+    var off = c && c.chores === false;
+    $('#stage').dataset.chores = off ? 'off' : 'on';
+    App.$$('.rail-item[data-go="tasks"]').forEach(function (b) { b.hidden = off; });
+    if (off && App.current === 'tasks') App.go('home');
+  });
+
   // ------------------------------------------------------------ clock tick
   var lastMin = -1;
   function tick() {

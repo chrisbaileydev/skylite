@@ -2,7 +2,7 @@
 
 For someone who makes business calls only. Claude makes every technical call. You paste the prompts below, answer requirement questions, do the few hands-on steps.
 
-Result: 15.6" frame shows your family dashboard: calendar, chores, shopping, weather. Family edits from phones; ticks work on panel.
+Result: 15.6" frame shows your family dashboard: iCloud calendar, grocery list by store, weather. Family edits the grocery list from a page on their phones (`/list`, saved to the home screen); ticks work on panel too. Chores are off in this fork until there's a list for them.
 
 Frame steps come from [pastigio-frame156.md](pastigio-frame156.md) (one record per tested unit).
 
@@ -12,7 +12,8 @@ Frame steps come from [pastigio-frame156.md](pastigio-frame156.md) (one record p
 - Windows PC with Claude desktop app, Code tab
 - Password manager. Phone
 - Guest / IoT Wi-Fi for frame (not main network)
-- Answers to think about now: wall orientation (landscape = easy; portrait renders in a browser but is untested on this panel), who is on the panel, which calendars, store names, city, night hours
+- Answers to think about now: wall orientation (landscape = easy; portrait renders in a browser but is untested on this panel), who is on the panel, which iCloud calendars, store names, city, night hours
+- Your Apple Account with two-factor on (needed for an app-specific password). Your current grocery list (a shared note is fine) to paste in at the end
 
 Don't join frame to Wi-Fi yet. Don't add photos. Don't set up Frameo beyond what Session 3 asks.
 
@@ -22,13 +23,13 @@ Claude can't create accounts, type passwords, or pass CAPTCHAs.
 
 | You | When |
 | --- | --- |
-| Create Cloudflare + Todoist accounts; sign in to Cloudflare, Todoist, Google | Session 2 |
+| Create Cloudflare account; sign in to Cloudflare and account.apple.com | Session 2 |
 | Paste tokens into `.dev.vars` file (**never into chat**) and password manager | Session 2 |
-| Click consent on Google screens | Session 2 |
+| Make an iCloud app-specific password | Session 2 |
 | Turn on ADB Access on frame | Session 3 |
 | Join Wi-Fi on panel | Session 4 |
 | Router: block traffic to frame from other networks, client isolation on | Session 4 |
-| Tick things on phone and panel | Session 4 |
+| Add the grocery page to phones' home screens; tick things on phone and panel | Session 4 |
 
 ## Prompts
 
@@ -45,7 +46,7 @@ Do: install what's missing, build homehq.apk, create the private folder, ask me 
 
 ```text
 Read skylite/docs/pastigio-frame156-install.md "Rules for Claude", then skylite/frames/pastigio-frame156/handoff.md. This is Session 2.
-Take me through Cloudflare, Todoist and Google. Open each site in the browser and read the real page before telling me where to click; I do sign-ins and account creation, you do the rest. Secrets go in dashboard/.dev.vars, which I fill in myself; never ask me to paste one in chat. Deploy, then prove the live site works on real data in a PC browser. Commit at the end. Write the handoff.
+Take me through Cloudflare (Worker, D1 database, Access) and an iCloud app-specific password. Open each site in the browser and read the real page before telling me where to click; I do sign-ins and account creation, you do the rest. Secrets go in dashboard/.dev.vars, which I fill in myself; never ask me to paste one in chat. Deploy, then prove the live site works on real data in a PC browser. Commit at the end. Write the handoff.
 ```
 
 **Session 3: the frame (plug in first: USB + wall power)**
@@ -74,7 +75,7 @@ Read skylite/docs/pastigio-frame156-install.md "Rules for Claude" and skylite/fr
 Stop. Tell me what you expected, what happened, and what you need from me in one line. Check the page or device before answering.
 ```
 
-**Later changes** (new chore view, new store, etc.)
+**Later changes** (chores, a new store, etc.)
 
 ```text
 Read skylite/frames/pastigio-frame156/handoff.md. I want: <what it should do, in plain words>. Make the technical calls, test, deploy, and prove it on the frame.
@@ -82,12 +83,11 @@ Read skylite/frames/pastigio-frame156/handoff.md. I want: <what it should do, in
 
 ## Normal, don't worry
 
-- Phone tick → panel: up to 60 s. Panel tick → phone: about 1 s. Calendar change: up to 2 min
+- Phone tick → panel: up to 30 s. Panel tick → phone: up to 15 s (instant when the page comes to the front). Calendar change: up to 2 min
 - Panel black 8:30 PM–6 AM by default. Tap wakes it
 - After a reboot, PC may not see frame until USB replugged. Panel itself is fine
 - Frameo looks involved at first: it's the stock app, needed only to switch ADB on, then disabled
 - Not every frame matches: at least one reports model `M15R4`, has older firmware and ships WebView 61. You can't tell before Session 3. It adds one decision for you, and maybe a backup: see [WebView under 106](#webview-under-106)
-- Google warns "app not verified": it's your own app. Advanced → continue
 
 ---
 
@@ -100,7 +100,7 @@ Read skylite/frames/pastigio-frame156/handoff.md. I want: <what it should do, in
 - Commands for owner: name the shell. PowerShell blocks `npx`/`npm`, use `npm.cmd`/`npx.cmd`; `.ps1` via `powershell -ExecutionPolicy Bypass -File`. Run things yourself first; hand over only what truly needs them (`wrangler login`, filling `.dev.vars`)
 
 **Web consoles**
-- Never give click paths from memory. Cloudflare and Google menus move; stale steps cost hours. Open built-in browser, read the live page. If Google refuses sign-in there, ask to use Chrome. Don't type credentials
+- Never give click paths from memory. Cloudflare and Apple menus move; stale steps cost hours. Open built-in browser, read the live page. If Apple refuses sign-in there, ask to use Safari or Chrome. Don't type credentials
 
 **Records**
 - Private folder next to `skylite`, any name, own git repo, never in public fork. Holds `frames/` and `dashboard/`. Start `dashboard/settings.json` from `dashboard/worker/settings.example.json`. Layout: [frame-records.md](frame-records.md)
@@ -119,23 +119,25 @@ Read skylite/frames/pastigio-frame156/handoff.md. I want: <what it should do, in
 - Test locally first at the panel's real size. Real frame proof = screencap, not assumption
 
 **Already decided (don't reopen)**
-- Separate household: own Cloudflare, Todoist, Google. Real Google account, no frame account
+- Separate household: own Cloudflare. Calendar = the owner's real iCloud account through an app-specific password; no frame account
 - **No full backup, no WebView swap.** Stock WebView 106 meets the build target (`chrome106`). Price of that: no `/system` or partition writes, ever, in this install. Holds only if the frame has WebView 106 or newer. If not, [WebView under 106](#webview-under-106) is the owner's call
-- Todoist: one family account signed in on phones, unless owner wants otherwise. No per-person sharing
-- Nothing stored on Cloudflare. Observability off, preview URLs off (both in `wrangler.jsonc`; don't toggle in dashboard)
-- Panels default to: Today, Calendar, Chores, Shopping, Weather. Owner may change anything in grilling
+- Groceries live in Cloudflare D1 (`groceries.js`), not a third-party app. Phones use `/list` behind the same Access sign-in. Stores = `stores` in private settings. Chores off (`config.chores: false`) until owner asks
+- Only the grocery list is stored on Cloudflare (D1). Calendar is read live, never stored. Observability off, preview URLs off (both in `wrangler.jsonc`; don't toggle in dashboard)
+- Panels default to: Today, Calendar, Shopping, Weather. Owner may change anything in grilling
 
 ## Grill list (Session 1)
 
-Mount orientation (push landscape). Who has a column. Which calendars show, and display name for each. **Full event titles on a kitchen wall OK?** (real account = private events show in full). A calendar for whole family? Chores: whose, shared list? Store tabs. City. Night hours. Who gets browser access (email list). Family on one Todoist login OK?
+Mount orientation (push landscape). Who has a column. Which iCloud calendars show, and display name for each. **Full event titles on a kitchen wall OK?** (real account = every event shows in full). A calendar for whole family (a shared iCloud "Family" calendar is ideal)? Stores, in the order you shop them, which get a tab on the panel, and a colour each. City. Night hours. Who gets browser and phone access (email list).
 
 Ask early, not mid-build: routines and sharing are costly to redo once built.
 
 ## Built for this install
 
-All in repo, tests pass on PC. Never run against a real Google account, real Access, or a real frame: proofs below are part of the install. `npm test` and `python kiosk/test-access.py` from `dashboard/`.
+All in repo, tests pass on PC. Never run against a real iCloud account, real Access, or a real frame: proofs below are part of the install. `npm test` and `python kiosk/test-access.py` from `dashboard/`.
 
-**B1 Google token.** `npm run google-token` from `dashboard/`. Replaces OAuth Playground. Needs Desktop client id + secret in `.dev.vars`. Writes `GOOGLE_REFRESH_TOKEN` there, prints no secret. Proof (Session 2): prints exactly the 2 scopes.
+**B1 iCloud calendar.** `worker/icloud.js`: CalDAV to `caldav.icloud.com` with `ICLOUD_USER` + `ICLOUD_APP_PASSWORD` (Basic auth, iCloud hosts only). Finds calendars itself, expands repeating events, skips Reminders lists. Proof (Session 2): `npm run worker:live`, `/api/calendar` shows this week's real events at the right times, including a repeating one.
+
+**B1b Grocery list.** `worker/groceries.js` on D1 binding `DB`; table made on first use. Phone page `/list`: add, tick, edit, move store, delete, paste a list, clear ticked. Proof (Session 2): add on `/list`, see it on the panel page; paste the owner's note.
 
 **B2 Service token in kiosk.** No email + PIN on panel, no monthly sign-in. New Cloudflare accounts are in strict mode: can't turn off, no session cookie. So kiosk makes every request to the dashboard itself, with token headers. POST bodies travel in `x-hq-body`, set by page. Token goes only to origin saved at the time; never in APK, URL, or page JS. Details: [kiosk README](../dashboard/kiosk/README.md#cloudflare-access-without-a-sign-in).
 - `scripts/set-kiosk-access.sh` saves URL + token together. Reads `dashboard/.dev.vars.frame`. Token works only for dashboard page itself, not Wi-Fi sign-in pages or other apps' links
@@ -143,13 +145,13 @@ All in repo, tests pass on PC. Never run against a real Google account, real Acc
 - Refused token: panel says so, tries again every 5 min
 - If proofs fail after one real try: `set-kiosk-access.sh --clear`, use PIN sign-in, tell owner. Re-sending `--es url` reopens email page after a typo; Back only closes keyboard
 
-**B3 Calendar allow-list.** `calendars` in private settings: `[{ "match": "<id or Google name>", "name": "<shown name>" }]`. Shows only these, ticked or not, in that order; owner's own Google Calendar view unaffected. Primary calendar's id is the email, so give it a `name`. Absent = every ticked calendar. Todoist person labels must match shown name. `familyCalendar` too. Proof (Session 2): `/api/calendar` lists exactly these.
+**B3 Calendar allow-list.** `calendars` in private settings: `[{ "match": "<iCloud calendar name>", "name": "<shown name>" }]`. Shows only these, in that order. Absent = every iCloud calendar on the account (usually too many: set it). `familyCalendar` names the one that spans all columns. Proof (Session 2): `/api/calendar` lists exactly these.
 
 Layout checked in browser on mock at 1920×1080 and 1080×1920: fills screen, nothing cut off. Density and touch still to prove on frame.
 
 ## Cloud gotchas (Session 2)
 
-**Order:** Cloudflare → Todoist → Google → deploy → PC browser proof. Frame then gets final URL once; skip bundled first-look.
+**Order:** Cloudflare (incl. D1) → iCloud password → deploy → PC and phone proof → paste in the owner's grocery list. Frame then gets final URL once; skip bundled first-look.
 
 Cloudflare
 - Skip dashboard "Create" screen. Wrangler creates Worker on deploy. Pick workers.dev subdomain
@@ -165,20 +167,23 @@ Cloudflare
 - `wrangler secret bulk .dev.vars`, check with `secret list`
 - `.dev.vars` holds production `ACCESS_AUD`; local npm scripts blank it. Two `wrangler dev` runs collide (port, SQLITE_BUSY)
 
-Todoist
-- Projects exactly `Chores`, `Shopping`. Stores = sections of Shopping (add section: bottom of project list view, or ⋯ menu; check live). Person = label matching calendar display name, no label = Anyone
-- Token: Settings → Integrations → Developer. Free plan works
-- Claude's test tasks get deleted after checks
+D1 (grocery list)
+- `npx wrangler d1 create home-hq`, put the printed `database_id` in `wrangler.jsonc` (not secret). Nothing else: the table is made on first use
+- Back up later with `npx wrangler d1 export home-hq --remote --output groceries.sql` if owner wants
 
-Google
-- Sign in as real account. Project → enable Calendar API → Google Auth Platform: Branding, Audience **External**, Data Access: the 2 scopes
-- **Publish to production**, skip verification. Still in Testing = "Access blocked", and tokens die in 7 days
-- Client type **Desktop app**. Client id + secret into `.dev.vars`, then `npm run google-token`
-- Workspace account: admin may block. Tell owner, ask for a personal account
-- Tell owner how to revoke: myaccount.google.com/permissions
-- Token can read every calendar on that account. Say so once
+iCloud
+- Owner signs in at account.apple.com → Sign-In and Security → App-Specific Passwords → name it "Home HQ". Two-factor must be on
+- `ICLOUD_USER` (Apple Account email) + `ICLOUD_APP_PASSWORD` into `.dev.vars`. Never the real password
+- `npm run worker:live` first: prove calendar list and events on localhost before deploy. A 401 = wrong email or password (spaces/dashes in the password are fine either way)
+- First real proof that Cloudflare's fetch sends `PROPFIND`/`REPORT` to iCloud: watch `npx wrangler tail` on the first deployed `/api/calendar`
+- Tell owner: this password can read every calendar on the account; revoke it on the same page to cut the dashboard off. Changing the Apple Account password also revokes it
 
-Verify on real data: Today, Calendar views, Chores, Shopping, no console errors, `mock: false`.
+Phones
+- Each family phone: open `<dashboard URL>/list` in Safari, sign in with the email PIN, then Share → Add to Home Screen
+- If the home-screen app loops on sign-in (iOS keeps its own cookies for home-screen apps): delete it, use a Safari bookmark instead. Report which happened
+- Owner's old list: ⋯ → Paste a list. A line that is just a store's name puts what follows in that store
+
+Verify on real data: Today, Calendar views, Shopping on panel page and `/list` on a phone, no console errors, `mock: false`.
 
 ## Frame plan (Session 3)
 
@@ -223,9 +228,9 @@ Claude's notes, not owner options:
 2. Check clock, timezone. Wrong time on panel: check dashboard demo mode before blaming frame. Dashboard loads, no typing. TLS error on workers.dev = old CA store: see [building-for-the-frame.md](building-for-the-frame.md)
 3. **Network ADB check,** on frame over USB and from PC: ports 5555 and 9815. Another frame shipped unauthenticated root on 9815, seen only after Wi-Fi. Open = close it without `/system` (`setprop`, restart adbd), recheck after reboot. Won't stick = stop condition; router isolation becomes mandatory
 4. **Owner:** router rules. Frame needs out: DNS, HTTPS, NTP only
-5. Prove with owner, both directions: chore tick, untick, shopping tick, add, Put back. Recurring chore: phone tick can take 60 s
+5. Prove with owner, both directions: grocery add on phone shows on panel, tick on panel shows on phone, Put back, an edit that moves an item to another store
 6. Prove a redeploy reloads panel unaided once idle (about 1 min)
 7. Reboot: back to dashboard, data live, ADB state unchanged
-8. Unplug USB. Leave `stayon` on. Summary for owner: URLs, accounts, how to revoke Google, service token expiry date and how to delete it, what "Offline since" and "Sign in needed" mean, resume prompt
+8. Unplug USB. Leave `stayon` on. Summary for owner: URLs (panel and `/list`), accounts, how to revoke the iCloud app-specific password, service token expiry date and how to delete it, what "Offline since" and "Sign in needed" mean, resume prompt
 
 Parked unless owner asks: OS upgrade, WebView upgrade, photos, Home Assistant, backlight off at night (page goes black, backlight stays on; `setDim` bridge unbuilt).

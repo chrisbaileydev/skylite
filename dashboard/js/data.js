@@ -81,7 +81,12 @@
   var base = null;
 
   var loaders = {
-    config: function () { return request('GET', '/api/config').then(function (j) { S.config = j; }); },
+    config: function () {
+      return request('GET', '/api/config').then(function (j) {
+        S.config = j;
+        App.emit('config', j);
+      });
+    },
     calendar: function () {
       var jobs = [loadRange(baseRange())];
       if (extra) jobs.push(loadRange(extra.range));
@@ -195,7 +200,10 @@
     },
     addItem: function (name, store) {
       return request('POST', '/api/shopping', { name: name, store: store || null }).then(function (j) {
-        S.shopping.items.push(j.item);
+        // Already on the list (added on a phone), or ticked earlier and now put back: one copy.
+        var sh = S.shopping, id = j.item.id;
+        sh.got = sh.got.filter(function (i) { return i.id !== id; });
+        if (!sh.items.some(function (i) { return i.id === id; })) sh.items.push(j.item);
         App.emit('data', 'shopping');
         load('shopping');
         return j.item;
@@ -252,7 +260,9 @@
   // ------------------------------------------------------------ schedule
   // At night (black screen) refresh less often; waking refreshes anything older than its interval.
   function due(name) { return !last[name] || Date.now() - last[name] >= EVERY[name] * (App.mode === 'night' ? 10 : 1); }
-  function sweep() { Object.keys(EVERY).forEach(function (n) { if (due(n)) load(n); }); }
+  // Chores only when the Worker has a list for them (config.chores).
+  function wanted(name) { return name !== 'chores' || (S.config && S.config.chores !== false); }
+  function sweep() { Object.keys(EVERY).forEach(function (n) { if (wanted(n) && due(n)) load(n); }); }
   App.on('ready', function () {
     load('config').then(function () { sweep(); });
     setInterval(function () { if (!S.config) load('config'); else sweep(); }, 5000);

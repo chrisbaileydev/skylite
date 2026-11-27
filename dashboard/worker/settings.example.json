@@ -4,7 +4,6 @@
   "familyCalendar": "Family",
   "columns": [],
   "calendars": [],
-  "todoist": { "choresProject": "Chores", "shoppingProject": "Shopping" },
   "stores": [
     { "name": "Corner Grocer", "tab": true, "color": "#FFD701", "ink": "#191919" },
     { "name": "A&B Market", "tab": true, "color": "#007852", "ink": "#FFFFFF" },

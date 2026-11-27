@@ -8,6 +8,8 @@
   grid-template-areas: "clock weather" "hero chores" "cols shop";
   gap: 16px;
 }
+/* No chores: the shopping card takes their place. */
+.stage[data-chores="off"] .home { grid-template-areas: "clock weather" "hero shop" "cols shop"; }
 
 /* ---- clock */
 .h-clock { grid-area: clock; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 6px; border-bottom: 3px solid var(--ink); }
@@ -82,9 +84,15 @@
 .h-ring.is-done .ring-bg { fill: var(--c); }
 .h-ring.is-done .num { color: var(--c-ink); }
 
-.h-shop { grid-area: shop; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.h-shop { grid-area: shop; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; overflow: hidden; }
 .h-stat { display: flex; align-items: baseline; gap: 8px; }
 .h-stat .num { font-size: 56px; line-height: .9; }
 .h-stat small { font-size: 16px; color: var(--mute); }
 .h-recent li { font-size: 16px; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; line-height: 1.35; }
 .h-recent i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); flex: none; }
+
+.stage[data-chores="off"] .h-chores { display: none; }
+button.h-shop { display: flex; } /* button.card is block, which centres the list */
+.h-stores { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.h-stores span { font-size: 15px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--line, #E6E0D4); color: var(--ink); }
+.h-recent li small { font-weight: 600; color: var(--mute); }

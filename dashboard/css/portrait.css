@@ -24,6 +24,8 @@
   grid-template-rows: 196px 214px 1fr 176px;
   grid-template-areas: "clock weather weather" "hero hero hero" "cols cols cols" "chores chores shop";
 }
+/* No chores: the shopping card takes their place. */
+.stage[data-orient="portrait"][data-chores="off"] .home { grid-template-areas: "clock weather weather" "hero hero hero" "cols cols cols" "shop shop shop"; }
 .stage[data-orient="portrait"] .h-weather { padding-right: 0; }
 .stage[data-orient="portrait"] .h-wx-say { font-size: 20px; }
 .stage[data-orient="portrait"] .h-hero-title { font-size: 64px; }

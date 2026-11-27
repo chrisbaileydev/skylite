@@ -3,6 +3,11 @@
 In our Prompt & Circumstance episode, we take a cheap Android photo frame and put the family calendar,
 chores, shopping list and weather on it. Claude Code handles the technical work.
 
+> **This fork is for Apple households.** The calendar comes from **iCloud** (CalDAV, with an
+> app-specific password) instead of Google, and the grocery list lives in **Cloudflare D1** instead of
+> Todoist, grouped by store, with its own phone page at `/list` you can add to your home screen.
+> Chores are switched off for now. No Google or Todoist account is needed.
+
 ▶️ **[Watch the episode](https://youtu.be/EcCPYHAqE5w)**
 
 ![Mock-up of the dashboard's three-day calendar view on a photo frame](docs/images/2026-11-frame-calendar_thumb_frame_3day.png)
@@ -32,8 +37,8 @@ For the Pastigio build:
   cable won't work.
 - A Windows PC with the Claude desktop app (we use the Code tab) and a Claude plan that includes
   Claude Code
-- Cloudflare, Todoist and Google accounts. Todoist's free plan works. We use Cloudflare's free
-  Zero Trust tier, but setup may still ask for payment details.
+- A Cloudflare account and your Apple Account (with two-factor on, for an app-specific password). We
+  use Cloudflare's free Workers, D1 and Zero Trust tiers, but setup may still ask for payment details.
 - A password manager and your phone
 - A guest or IoT Wi-Fi network for the frame, and access to your router settings
 
@@ -46,7 +51,7 @@ For the Pastigio build:
   prompt. Put it on the guest or IoT network and do the router steps in Session 4.
 - Never paste a password or token into the chat. They go in your password manager and in the files the
   runbook names, which Git ignores.
-- Anyone near the frame can read it, including titles of private events. The Google token can also
+- Anyone near the frame can read it, including titles of private events. The iCloud app-specific password can also
   read every calendar on the account you connect.
 - Your frame may not match ours. At least one unit reports model `M15R4` and shipped with an older
   WebView. If yours has an old one, the runbook stops and
@@ -61,7 +66,7 @@ a new session each time.
 | Session | What happens | Frame |
 | --- | --- | --- |
 | 1. Prep | The agent installs the tools, builds the app and asks how you want your dashboard set up | Not needed |
-| 2. Accounts | You connect Cloudflare, Todoist and Google Calendar, and the dashboard goes online | Not needed |
+| 2. Accounts | You connect Cloudflare and iCloud Calendar, and the dashboard and phone list go online | Not needed |
 | 3. The frame | You turn on ADB. The agent installs the kiosk app and makes it the home screen | USB and power, offline |
 | 4. Finish | You join Wi-Fi, lock down the network and test from your phone and the frame | USB, power and Wi-Fi |
 
@@ -75,7 +80,7 @@ access and tapping on the frame.
 ## The dashboard
 
 The dashboard in [`dashboard/`](dashboard) is a Vite web app that runs on Cloudflare Workers. It shows
-mock data until you connect Google Calendar and Todoist. A small full-screen Android app in
+mock data until you connect iCloud (the grocery list starts with a sample in local runs). A small full-screen Android app in
 [`dashboard/kiosk/`](dashboard/kiosk/README.md) displays it on the frame. To open the menu, hold two
 fingers still on the screen for 1.5 s. From there you can reload or get to the launcher and Android
 settings.

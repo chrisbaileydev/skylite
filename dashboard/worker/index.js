@@ -1,18 +1,20 @@
-// Home HQ Worker: serves the built dashboard (assets) and a small pass-through API under /api/.
-// Every request goes to Google / Todoist / Open-Meteo at request time; nothing is stored on
-// Cloudflare (no KV, D1, R2 or Cache API). Writes change one item each.
+// Home HQ Worker: serves the built dashboard (assets) and a small API under /api/.
+// Calendar: iCloud over CalDAV, read at request time (icloud.js). Groceries: the family list in
+// Cloudflare D1, binding DB (groceries.js), the only thing stored on Cloudflare. Weather:
+// Open-Meteo. Writes change one item each, except a pasted import and "clear ticked".
 //
-// Secrets (wrangler secret put / .dev.vars): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-// GOOGLE_REFRESH_TOKEN, TODOIST_TOKEN, ACCESS_TEAM_DOMAIN, ACCESS_AUD.
-// MOCK=1 (local only: `wrangler dev --var MOCK:1`) answers from mock.js instead; MOCK=calendar
-// (local only, `npm run worker:todoist`) mocks only Google Calendar, with live Todoist and
-// Open-Meteo, and needs only TODOIST_TOKEN. LOCAL=1 (local only, `npm run worker:live`) is fully
-// live but skips Access on localhost, and needs only the Google and Todoist secrets.
+// Secrets (wrangler secret put / .dev.vars): ICLOUD_USER, ICLOUD_APP_PASSWORD,
+// ACCESS_TEAM_DOMAIN, ACCESS_AUD.
+// MOCK=1 (local only: `wrangler dev --var MOCK:1`) shows the mock calendar from mock.js and a
+// sample grocery list in the local D1. LOCAL=1 (local only, `npm run worker:live`) reads the real
+// iCloud calendar but skips Access on localhost, and needs only the iCloud secrets.
 import S from './settings.gen.json';
 import { verifyAccess } from './access.js';
+import * as G from './groceries.js';
+import { icloudCalendar } from './icloud.js';
 import { mockSource } from './mock.js';
 import * as M from './model.js';
-import { googleCalendar, openMeteo, todoist, Upstream } from './sources.js';
+import { openMeteo, Upstream } from './sources.js';
 
 const HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -22,24 +24,24 @@ const HEADERS = {
 };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: HEADERS });
-const DATA_SECRETS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'TODOIST_TOKEN'];
+const DATA_SECRETS = ['ICLOUD_USER', 'ICLOUD_APP_PASSWORD'];
 const LIVE_SECRETS = [...DATA_SECRETS, 'ACCESS_TEAM_DOMAIN', 'ACCESS_AUD'];
 
-const MOCKS = ['1', 'calendar'];
+const MOCKS = ['1'];
 
 function source(env) {
   if (env.MOCK === '1') return mockSource(S);
-  if (env.MOCK === 'calendar') return { calendar: mockSource(S).calendar, todoist: todoist(env), weather: openMeteo };
-  return { calendar: googleCalendar(env), todoist: todoist(env), weather: openMeteo };
+  return { calendar: icloudCalendar(env), weather: openMeteo };
 }
 
-// Writes must come from the dashboard page itself: same origin, JSON body, small.
-async function body(request, url) {
+// Writes must come from the dashboard page itself: same origin, JSON body, small (a pasted list
+// may be bigger).
+async function body(request, url, max = 2048) {
   if (request.headers.get('origin') !== url.origin) throw new M.BadRequest('origin');
   if (!/^application\/json\b/.test(request.headers.get('content-type') || '')) throw new M.BadRequest('type');
-  if (+(request.headers.get('content-length') || 0) > 2048) throw new M.BadRequest('size');
+  if (+(request.headers.get('content-length') || 0) > max) throw new M.BadRequest('size');
   const text = await request.text();
-  if (text.length > 2048) throw new M.BadRequest('size');
+  if (text.length > max) throw new M.BadRequest('size');
   try {
     const b = JSON.parse(text);
     if (!b || typeof b !== 'object' || Array.isArray(b)) throw 0;
@@ -59,6 +61,8 @@ function config(env) {
     })),
     night: S.night,
     idleSeconds: S.idleSeconds,
+    // Chores need a list behind them; none yet, so the panel hides them.
+    chores: false,
   };
 }
 
@@ -68,40 +72,52 @@ async function api(request, env, url) {
   // local mock run without the Access settings skips it, and the runs on real data (MOCK=calendar,
   // LOCAL=1) skip it only on localhost.
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-  const real = env.MOCK === 'calendar' ? 'calendar' : !mock && env.LOCAL === '1' ? 'live' : null;
+  const real = !mock && env.LOCAL === '1' ? 'live' : null;
   if (env.ACCESS_AUD || (!mock && !real) || (real && !local)) {
     if (!(await verifyAccess(request, env))) return json({ error: 'unauthorized' }, 401);
   }
   let needed = LIVE_SECRETS;
-  if (real === 'calendar') needed = ['TODOIST_TOKEN'];
-  else if (mock) needed = [];
+  if (mock) needed = [];
   else if (real && local && !env.ACCESS_AUD) needed = DATA_SECRETS;
-  if (needed.some((k) => !env[k])) return json({ error: 'not configured' }, 503);
-  const src = source(env), path = url.pathname, method = request.method;
+  if (needed.some((k) => !env[k]) || !env.DB) return json({ error: 'not configured' }, 503);
+  const src = source(env), db = env.DB, path = url.pathname, method = request.method;
   let m;
   if (method === 'GET') {
     if (path === '/api/config') return json(config(env));
     if (path === '/api/calendar') return json(await M.calendar(src, S, url.searchParams.get('from'), url.searchParams.get('to')));
-    if (path === '/api/chores') return json(await M.chores(src, S));
-    if (path === '/api/shopping') return json(await M.shopping(src, S));
+    if (path === '/api/shopping') {
+      if (mock) await G.seed(db, S);
+      return json(await G.shopping(db, S));
+    }
     if (path === '/api/weather') return json(await M.weather(src, S));
   } else if (method === 'POST') {
-    if ((m = path.match(/^\/api\/chores\/([^/]+)$/))) {
+    const str = (v) => v === undefined || v === null || typeof v === 'string';
+    if (path === '/api/shopping') {
       const b = await body(request, url);
-      if (typeof b.done !== 'boolean') throw new M.BadRequest('done');
-      await M.setChore(src, S, m[1], b.done);
+      if (typeof b.name !== 'string' || !str(b.store)) throw new M.BadRequest('fields');
+      return json({ ok: true, item: await G.addItem(db, S, b.name, b.store || null) });
+    }
+    if (path === '/api/shopping/import') {
+      const b = await body(request, url, 16384);
+      if (typeof b.text !== 'string' || !str(b.store)) throw new M.BadRequest('fields');
+      return json({ ok: true, ...(await G.importItems(db, S, b.text, b.store || null)) });
+    }
+    if (path === '/api/shopping/clear') {
+      await body(request, url);
+      return json({ ok: true, ...(await G.clearGot(db)) });
+    }
+    if ((m = path.match(/^\/api\/shopping\/([^/]+)\/delete$/))) {
+      await body(request, url);
+      await G.deleteItem(db, m[1]);
       return json({ ok: true });
     }
     if ((m = path.match(/^\/api\/shopping\/([^/]+)$/))) {
       const b = await body(request, url);
-      if (typeof b.done !== 'boolean') throw new M.BadRequest('done');
-      await M.setItem(src, S, m[1], b.done);
+      const fields = ['done', 'name', 'store', 'note'].filter((k) => k in b);
+      if (!fields.length || (b.done !== undefined && typeof b.done !== 'boolean') ||
+        !['name', 'note'].every((k) => b[k] === undefined || typeof b[k] === 'string') || !str(b.store)) throw new M.BadRequest('fields');
+      await G.updateItem(db, S, m[1], Object.fromEntries(fields.map((k) => [k, b[k]])));
       return json({ ok: true });
-    }
-    if (path === '/api/shopping') {
-      const b = await body(request, url);
-      if (typeof b.name !== 'string' || (b.store != null && typeof b.store !== 'string')) throw new M.BadRequest('fields');
-      return json({ ok: true, item: await M.addItem(src, S, b.name, b.store || null) });
     }
   } else {
     return json({ error: 'method' }, 405);
