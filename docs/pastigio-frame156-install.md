@@ -38,7 +38,7 @@ Make folder `~/home-frame` (in Terminal: `mkdir ~/home-frame`), put `skylite-app
 **Session 1: Mac prep, requirements (no frame, no accounts)**
 
 ```text
-Clone skylite-apple.bundle (in this folder) into ./skylite. Set its origin to https://github.com/chrisbaileydev/skylite.git and push main; if git needs a GitHub sign-in, install gh with Homebrew and have me run gh auth login. Then read skylite/pastigio-frame156-install.md and follow "Rules for Claude". This is Session 1.
+Clone skylite-apple.bundle (in this folder) into ./skylite. Set its origin to https://github.com/chrisbaileydev/skylite.git and push main; if git needs a GitHub sign-in, install gh with Homebrew and have me run gh auth login. Then read skylite/docs/pastigio-frame156-install.md and follow "Rules for Claude". This is Session 1.
 Do: install what's missing, build homehq.apk, create the private folder, ask me everything in "Grill list" (one question at a time, requirements only, recommend an answer each time, push back on vague answers, keep going until nothing is open), record answers, then write private settings and run the tests in "Built for this install". Commit at the end. Write the handoff.
 ```
 
